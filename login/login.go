@@ -17,12 +17,12 @@ func GetTokenAndSave(mfaDeviceArn string, profile string, mfaCode string, durati
 		return err
 	}
 
-	sourceProfile, err := getSourceProfileFromConfig(awsCredentials, profile)
+	longTermProfile, err := getLongTermProfileFromConfig(awsCredentials, profile)
 	if err != nil {
 		return err
 	}
 
-	mfaDeviceArn, err = getMfaDeviceFromConfigUnlessSpecified(mfaDeviceArn, awsCredentials, sourceProfile)
+	mfaDeviceArn, err = getMfaDeviceFromConfigUnlessSpecified(mfaDeviceArn, awsCredentials, longTermProfile)
 	if err != nil {
 		return err
 	}
@@ -33,7 +33,7 @@ func GetTokenAndSave(mfaDeviceArn string, profile string, mfaCode string, durati
 
 	stsService := aws.StsService{
 		MfaDeviceArn: mfaDeviceArn,
-		Profile:      sourceProfile,
+		Profile:      longTermProfile,
 		MfaCode:      mfaCode,
 		Duration:     int32(duration),
 	}
@@ -84,23 +84,23 @@ func getAwsCredentialsFile() (*ini.AwsCredentials, error) {
 	return awsCredentials, nil
 }
 
-func getSourceProfileFromConfig(credentials *ini.AwsCredentials, profile string) (string, error) {
-	sourceProfile, err := credentials.ReadValue(profile, "source_profile")
+func getLongTermProfileFromConfig(credentials *ini.AwsCredentials, profile string) (string, error) {
+	longTermProfile, err := credentials.ReadValue(profile, "long_term_profile")
 	if err != nil {
-		return "", fmt.Errorf("unable to read source_profile from profile %s: %v", profile, err)
+		return "", fmt.Errorf("unable to read long_term_profile from profile %s: %v", profile, err)
 	}
 
-	return sourceProfile, nil
+	return longTermProfile, nil
 }
 
-func getMfaDeviceFromConfigUnlessSpecified(mfaDeviceArn string, credentials *ini.AwsCredentials, sourceProfile string) (string, error) {
+func getMfaDeviceFromConfigUnlessSpecified(mfaDeviceArn string, credentials *ini.AwsCredentials, longTermProfile string) (string, error) {
 	if mfaDeviceArn != "" {
 		return mfaDeviceArn, nil
 	}
 
-	mfaDeviceArn, err := credentials.ReadValue(sourceProfile, "mfa_serial")
+	mfaDeviceArn, err := credentials.ReadValue(longTermProfile, "mfa_serial")
 	if err != nil {
-		return "", fmt.Errorf("unable to read mfa_serial from profile %s: %v", sourceProfile, err)
+		return "", fmt.Errorf("unable to read mfa_serial from profile %s: %v", longTermProfile, err)
 	}
 
 	return mfaDeviceArn, nil
